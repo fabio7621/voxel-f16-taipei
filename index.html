@@ -104,6 +104,17 @@
   sunLight.position.set(30, 50, 20);
   scene.add(sunLight);
 
+  // ---------- DOM 參考 ----------
+  const countEl = document.getElementById('count');
+  const flashEl = document.getElementById('flash');
+  const helpEl  = document.getElementById('help');
+  const tagEl   = document.getElementById('tag');
+  const exitBtn = document.getElementById('exitBtn');
+  const stickEl = document.getElementById('stick');
+  const knobEl  = document.getElementById('knob');
+  const spdEl   = document.getElementById('spd');
+  const altEl   = document.getElementById('alt');
+
   // ---------- 工具 ----------
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   const matCache = {};
@@ -241,7 +252,7 @@
 
   // ---- 一般街區建築(InstancedMesh 依色票分桶)----
   const PALETTE = [0x9aa3ad, 0x8b95a3, 0xb8b2a4, 0x7d8aa0, 0xa3adb8, 0x6f7f94];
-  const blds = [];
+  const buildings = [];
   function blocked(x, z) {
     if (x < -50) return true;                                  // 河區
     if (Math.hypot(x - 10, z + 14) < 12) return true;          // 101
@@ -260,7 +271,7 @@
       if (blocked(x, z)) continue;
       const nearXinyi = Math.hypot(x - 10, z + 14) < 30;
       const h = nearXinyi ? 5 + Math.random() * 9 : 2 + Math.random() * 5;
-      blds.push({
+      buildings.push({
         x, z, h,
         w: 2.6 + Math.random() * 3, d: 2.6 + Math.random() * 3,
         c: Math.floor(Math.random() * PALETTE.length)
@@ -269,7 +280,7 @@
   }
   const roofSpots = [];
   PALETTE.forEach((col, ci) => {
-    const list = blds.filter(b => b.c === ci);
+    const list = buildings.filter(b => b.c === ci);
     if (!list.length) return;
     const im = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial({ color: col }), list.length);
     const d = new THREE.Object3D();
@@ -457,8 +468,6 @@
   // ---------- 飛彈 ----------
   const missiles = [];
   let fired = 0, fireCooldown = 0;
-  const countEl = document.getElementById('count');
-  const flashEl = document.getElementById('flash');
 
   function buildMissile() {
     const g = new THREE.Group();
@@ -532,14 +541,6 @@
   const input = { pitch: 0, roll: 0, boost: false };
   const keys = {};
   const MIN_ALT = GROUND + 3;
-
-  const helpEl = document.getElementById('help');
-  const tagEl = document.getElementById('tag');
-  const exitBtn = document.getElementById('exitBtn');
-  const stickEl = document.getElementById('stick');
-  const knobEl = document.getElementById('knob');
-  const spdEl = document.getElementById('spd');
-  const altEl = document.getElementById('alt');
 
   const HELP_ORBIT = '編隊繞行台北市巡航中\n拖曳　360° 環繞檢視　　滾輪 / 雙指　縮放\n點擊戰機　接管駕駛\n試試低空穿越台北 101!';
   const HELP_FLY = '↑↓ / W S　俯仰　　← → / A D　滾轉\nSHIFT　加速　　空白鍵 / 點擊畫面　發射飛彈\n壓坡度才會轉彎 · 俯衝增速 / 爬升減速\nESC　返回編隊';
@@ -616,7 +617,7 @@
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchDist = 0;
     if (pointers.size === 0) dragging = false;
-    if (moved < 6) handleClick(e.clientX, e.clientY);
+    if (moved < 6) fireOrSelectAt(e.clientX, e.clientY);
   });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -625,7 +626,7 @@
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  function handleClick(cx, cy) {
+  function fireOrSelectAt(cx, cy) {
     if (mode === 'fly') { fireMissile(activeJet); return; }
     if (mode !== 'orbit') return;
     ndc.set((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
