@@ -1,6 +1,6 @@
 # VOXEL SQUADRON — F-16 OVER TAIPEI
 
-一個純前端的 3D 像素風(Voxel)互動飛行展示:三架點陣 F-16 編隊繞行台北市上空,可以點擊任一架戰機接管駕駛、低空穿越台北 101、發射飛彈。整個專案只有一個 `index.html`,雙擊開啟即可遊玩,無需安裝或建置。
+一個純前端的 3D 像素風(Voxel)互動飛行展示:三架點陣 F-16 編隊繞行台北市上空,可以點擊任一架戰機接管駕駛、低空穿越台北 101、發射飛彈。雙擊 `index.html` 即可遊玩,無需安裝或建置。
 
 ## 操作方式
 
@@ -24,15 +24,17 @@
 ## 使用技術
 
 ### 核心
-- **HTML5 + CSS3 + Vanilla JavaScript(ES6+)** — 單檔架構,零建置工具、零框架依賴
+- **HTML5 + CSS3 + Vanilla JavaScript(ES6+)** — 依功能分檔,零建置工具、零框架依賴
 - **[Three.js r128](https://threejs.org/)**(經 cdnjs CDN 載入)— 3D 場景渲染引擎,使用 WebGL
+- **[俐方體11號 Cubic 11](https://github.com/ACh-K/Cubic-11)**(經 jsDelivr CDN 載入)— HUD 使用的繁體中文點陣字型,授權為 SIL OFL 1.1
 
 ### Three.js 渲染技術
-- **WebGLRenderer 低解析度渲染**:以 0.5 倍解析度渲染再用 CSS `image-rendering: pixelated` 放大,營造復古點陣畫面並提升效能
-- **InstancedMesh 實例化渲染**:街區建築(依色票分桶)、行道樹、屋頂水塔皆以 InstancedMesh 繪製,大幅減少 draw call
-- **共用幾何體與材質快取**:全場景共用單一 `BoxGeometry`,材質依顏色快取重用
-- **MeshLambertMaterial + HemisphereLight / DirectionalLight**:低成本的漫反射光照
-- **AdditiveBlending 粒子特效**:飛彈尾煙、爆炸火光、引擎噴流
+- **低解析度渲染**:場景先畫成短邊約 200~350 格的小圖,再用 CSS `image-rendering: pixelated` 放大,營造復古點陣畫面並提升效能
+- **點陣後製**:依深度資訊畫出墨線描邊與遠景霧氣,並替火光與太陽加上光暈;天空、霧氣與光暈的漸層都以 4×4 Bayer 矩陣轉成網點
+- **無貼圖的表面花紋**:大樓窗格、街道標線、鐵皮浪板與河面水波皆由 shader 直接計算
+- **午後斜陽**:DirectionalLight 陽光搭配 HemisphereLight 天空補光,陰影採用 BasicShadowMap,保留銳利的像素邊緣
+- **InstancedMesh 實例化渲染**:建築、鐵皮屋頂與水塔、行道樹、河道、群山與粒子特效皆以 InstancedMesh 繪製,大幅減少 draw call
+- **共用幾何體與材質快取**:場景中所有方塊共用單一 `BoxGeometry`,材質依顏色快取重用
 - **Raycaster 點擊偵測**:點選戰機接管駕駛
 
 ### 飛行模擬(簡化空氣動力學)
@@ -50,7 +52,9 @@
 ### 場景內容(程序化點陣台北)
 - 台北 101(八節斗形樓段、如意金飾、塔頂警示燈閃爍)
 - 台北大巨蛋、中正紀念堂、圓山大飯店、大安森林公園
-- 蜿蜒的淡水河與跨河橋、棋盤式街道網格、隨機生成的街區建築與車流
+- 隨機生成的街區:磁磚公寓與鐵皮屋頂、信義區玻璃帷幕大樓、往外漸疏的市郊
+- 蜿蜒的淡水河與跨河橋、棋盤式街道網格與車流
+- 環抱盆地的群山(七星山、大屯山、觀音山、南港山等),依從台北 101 望去的實際方位排列
 
 ## 執行方式
 
@@ -63,12 +67,55 @@ python3 -m http.server 8000
 # 瀏覽 http://localhost:8000
 ```
 
-> 需要網路連線載入 Three.js CDN;支援桌面與行動裝置瀏覽器(需支援 WebGL)。
+> 需要網路連線,從 CDN 載入 Three.js 與點陣字型(字型載入失敗時會改用系統字型,不影響遊玩);支援桌面與行動裝置瀏覽器(需支援 WebGL)。
+
+## 調整畫面風格
+
+像素顆粒大小、描邊濃度、霧氣、光暈、飽和度,以及陽光、天空與描邊的顏色,都集中在 `js/render/style.js`,改完重新整理頁面即可看到效果。
 
 ## 專案結構
 
 ```
 voxel-f16-taipei/
-├── index.html   # 全部程式碼(HTML / CSS / JS)
+├── index.html               # 頁面結構與 script 載入順序
+├── css/
+│   └── style.css            # HUD、搖桿、按鈕樣式
+├── js/
+│   ├── core/                # 基礎
+│   │   ├── config.js        #   Game 命名空間與共用常數
+│   │   ├── scene.js         #   渲染器、場景、攝影機
+│   │   ├── dom.js           #   DOM 參考
+│   │   └── voxel.js         #   點陣方塊工具
+│   ├── render/              # 畫面風格
+│   │   ├── style.js         #   風格參數與色票
+│   │   ├── glsl.js          #   共用的 GLSL 片段(網點、天空顏色)
+│   │   ├── lighting.js      #   陽光、天空補光與陰影
+│   │   ├── surfaces.js      #   窗格、街道、鐵皮、水波等表面花紋
+│   │   └── pixel-pass.js    #   低解析度渲染、描邊、霧氣與光暈
+│   ├── city/                # 台北市場景
+│   │   ├── terrain.js       #   地面、淡水河、橋
+│   │   ├── park.js          #   大安森林公園、行道樹
+│   │   ├── taipei101.js     #   台北 101
+│   │   ├── landmarks.js     #   大巨蛋、中正紀念堂、圓山大飯店
+│   │   ├── buildings.js     #   市區與市郊建築、鐵皮屋頂、水塔
+│   │   ├── basin.js         #   環抱盆地的群山
+│   │   └── traffic.js       #   車流
+│   ├── effects/             # 特效
+│   │   ├── particles.js     #   粒子系統
+│   │   └── sky.js           #   天幕、雲與太陽
+│   ├── aircraft/            # 戰機與武器
+│   │   ├── f16.js           #   F-16 模型
+│   │   ├── squadron.js      #   編隊與巡航路徑
+│   │   └── missiles.js      #   飛彈與爆炸
+│   ├── control/             # 操作與飛行
+│   │   ├── mode.js          #   模式切換與飛行狀態
+│   │   ├── orbit-camera.js  #   環繞鏡頭
+│   │   ├── pointer.js       #   滑鼠 / 觸控
+│   │   ├── joystick.js      #   虛擬搖桿
+│   │   ├── keyboard.js      #   鍵盤
+│   │   └── flight.js        #   飛行物理、追蹤鏡頭、歸隊
+│   └── main.js              # 進入點:動畫主迴圈
 └── README.md
 ```
+
+各檔案以 `const { ... } = Game` 取用其他模組、以 `Object.assign(Game, { ... })` 對外公開,因此新增檔案時,要在 `index.html` 中排在它所依賴的檔案之後。

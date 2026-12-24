@@ -1,0 +1,103 @@
+/* 俐方體11號(Cubic 11):台灣的開源繁體點陣字型,SIL OFL 1.1 — https://github.com/ACh-K/Cubic-11 */
+@font-face {
+  font-family: "Cubic 11";
+  src: url("https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11@v1.500/fonts/web/Cubic_11.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --ink: #101b3a;
+  --paper: #fff7e0;
+  --gold: #ffcb3d;
+  --vermilion: #e8322a;
+  --sky: #2279e2;
+
+  /* 字型是 12 格高的點陣,字級取 12 的倍數(高解析螢幕可用 18)筆畫才會銳利 */
+  --text: 24px;
+  --text-title: 36px;
+  --text-gauge: 36px;
+  /* 兩格粗的墨線外框,下緣再多一格當作厚度;.0833em = 一個字型像素 */
+  --outline:
+    -.0833em -.0833em var(--ink), 0 -.0833em var(--ink), .0833em -.0833em var(--ink), -.0833em 0 var(--ink),
+    .0833em 0 var(--ink), -.0833em .0833em var(--ink), 0 .0833em var(--ink), .0833em .0833em var(--ink),
+    -.1667em -.1667em var(--ink), -.0833em -.1667em var(--ink), 0 -.1667em var(--ink), .0833em -.1667em var(--ink),
+    .1667em -.1667em var(--ink), -.1667em -.0833em var(--ink), .1667em -.0833em var(--ink), -.1667em 0 var(--ink),
+    .1667em 0 var(--ink), -.1667em .0833em var(--ink), .1667em .0833em var(--ink), -.1667em .1667em var(--ink),
+    -.0833em .1667em var(--ink), 0 .1667em var(--ink), .0833em .1667em var(--ink), .1667em .1667em var(--ink),
+    0 .25em var(--ink), -.0833em .25em var(--ink), .0833em .25em var(--ink);
+
+  /* 階梯狀圓角,取代平滑圓形 */
+  --pixel-round: polygon(
+    30% 0, 70% 0, 70% 5%, 82% 5%, 82% 12%, 88% 12%, 88% 18%, 95% 18%, 95% 30%, 100% 30%,
+    100% 70%, 95% 70%, 95% 82%, 88% 82%, 88% 88%, 82% 88%, 82% 95%, 70% 95%, 70% 100%,
+    30% 100%, 30% 95%, 18% 95%, 18% 88%, 12% 88%, 12% 82%, 5% 82%, 5% 70%, 0 70%,
+    0 30%, 5% 30%, 5% 18%, 12% 18%, 12% 12%, 18% 12%, 18% 5%, 30% 5%);
+}
+@media (min-resolution: 1.5dppx) { :root { --text: 18px; --text-title: 24px; } }
+@media (max-width: 640px), (max-height: 480px) { :root { --text: 12px; --text-title: 18px; --text-gauge: 24px; } }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--sky);
+  color: var(--paper);
+  font: var(--text)/1.5 "Cubic 11", "Courier New", monospace;
+  letter-spacing: .0833em;
+  touch-action: none;
+}
+#scene {
+  position: absolute; top: 0; left: 0;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+/* ---------- HUD ---------- */
+.hud, .corner, .tag { position: absolute; user-select: none; pointer-events: none; text-shadow: var(--outline); }
+.hud { top: 16px; left: 20px; }
+.hud h1 { font-size: var(--text-title); font-weight: normal; line-height: 1.2; color: var(--gold); margin-bottom: .3em; }
+.hud p { white-space: pre-line; }
+.hud .counter { margin-top: .5em; color: var(--gold); }
+.corner { right: 20px; bottom: 16px; text-align: right; }
+#spd, #alt { font-size: var(--text-gauge); line-height: 1.25; }
+#spd { color: var(--gold); }
+.tag {
+  left: 50%; top: 76%;
+  transform: translateX(-50%);
+  font-size: var(--text-gauge); color: var(--gold); white-space: nowrap;
+  opacity: 0; transition: opacity .3s;
+}
+.flash { position: absolute; inset: 0; background: #fff1c2; opacity: 0; pointer-events: none; transition: opacity .25s; }
+
+/* ---------- 控制項 ---------- */
+#exitBtn {
+  position: absolute; top: 16px; right: 20px;
+  display: none; padding: .45em .8em;
+  font: inherit; letter-spacing: inherit;
+  color: var(--ink); background: var(--paper);
+  border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+}
+/* 窄螢幕放不下標題加按鈕,按鈕移到說明文字下方 */
+@media (max-width: 640px) { #exitBtn { top: 150px; right: auto; left: 20px; } }
+#exitBtn:hover { background: var(--gold); }
+#exitBtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#exitBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
+
+#stick {
+  position: absolute; left: 22px; bottom: 24px;
+  width: 118px; height: 118px;
+  display: none; touch-action: none;
+  background: var(--ink); clip-path: var(--pixel-round);
+  opacity: .88;
+}
+#stick::before {
+  content: ""; position: absolute; inset: 6px;
+  background: var(--sky); clip-path: var(--pixel-round);
+}
+#knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 46px; height: 46px;
+  transform: translate(-50%, -50%);
+  background: var(--paper); clip-path: var(--pixel-round);
+}
